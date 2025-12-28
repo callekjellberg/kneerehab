@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slump-träning</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+:root {
+  --bg: #000;
+  --text: #fff;
+  --card: #111;
+  --btn: #1db954;
+}
+
+body.light {
+  --bg: #f5f5f5;
+  --text: #000;
+  --card: #fff;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.container {
+  max-width: 400px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+
+img {
+  width: 80%;
+  max-width: 250px;
+  margin: 20px 0;
+  border-radius: 12px;
+}
+
+.card {
+  background: var(--card);
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  text-align: left;
+}
+
+h1, h2 {
+  text-align: center;
+}
+
+label {
+  display: block;
+  margin: 6px 0;
+}
+
+input[type="number"] {
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: none;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  font-size: 1.2rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--btn);
+  color: #000;
+  margin-top: 10px;
+  cursor: pointer;
+}
+
+button.swish {
+  background: #FF7E00;
+  color: #fff;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 1.1rem;
+}
+
+button.swish img {
+  width: 24px;
+  height: 24px;
+}
+
+.output {
+  font-size: 3rem;
+  text-align: center;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body class="dark">
+
+<!-- Sida 1: Framsida -->
+<div class="container" id="page1">
+  <img src="framsida.jpg" alt="Framsida">
+  <button onclick="nextPage()">Nästa</button>
+</div>
+
+<!-- Sida 2: Information + Swish -->
+<div class="container" id="page2" style="display:none;">
+  <div class="card">
+    <p>En app utvecklad av <strong>Din Fysioterapeut Carl Kjellberg</strong>.</p>
+    <p>Helt gratis för dig! Om du vill stötta oss finns Swish-knappen här ❤️</p>
+    <button class="swish" onclick="window.location.href='https://www.swish.nu/kund/tjanster?amount=0&number=1233069382'">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/3/3d/Swish_logo.svg" alt="Swish"> Swish 123 306 93 82
+    </button>
+  </div>
+  <button onclick="showApp()">Starta app</button>
+</div>
+
+<!-- Sida 3: Slump-träning -->
+<div class="container" id="app" style="display:none;">
+  <h1>Slump-träning</h1>
+
+  <div class="card">
+    <h2>Övningar</h2>
+    <label><input type="checkbox" value="FRAMÅT" checked> Framåt</label>
+    <label><input type="checkbox" value="BAKÅT" checked> Bakåt</label>
+    <label><input type="checkbox" value="VÄNSTER" checked> Vänster</label>
+    <label><input type="checkbox" value="HÖGER" checked> Höger</label>
+    <label><input type="checkbox" value="HOPP"> Hopp</label>
+    <label><input type="checkbox" value="BÖJ"> Böj</label>
+  </div>
+
+  <div class="card">
+    <h2>Tid</h2>
+    <label>Tid mellan slump (sek)</label>
+    <input id="interval" type="number" value="2" min="1">
+    <label>Total tid (sek)</label>
+    <input id="total" type="number" value="30" min="2">
+  </div>
+
+  <div class="card">
+    <h2>Feedback</h2>
+    <label><input type="checkbox" id="sound"> Ljud</label>
+    <label><input type="checkbox" id="vibration" checked> Vibration</label>
+  </div>
+
+  <div class="card">
+    <h2>Tema</h2>
+    <label><input type="radio" name="theme" checked onclick="setTheme('dark')"> Mörk</label>
+    <label><input type="radio" name="theme" onclick="setTheme('light')"> Ljus</label>
+  </div>
+
+  <button onclick="start()">Start</button>
+
+  <div class="output" id="output">Redo</div>
+
+  <audio id="beep">
+    <source src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg">
+  </audio>
+</div>
+
+<script>
+function nextPage() {
+  document.getElementById("page1").style.display = "none";
+  document.getElementById("page2").style.display = "block";
+}
+
+function showApp() {
+  document.getElementById("page2").style.display = "none";
+  document.getElementById("app").style.display = "block";
+}
+
+let timer;
+let steps = 0;
+
+function setTheme(theme) {
+  document.body.className = theme;
+}
+
+function start() {
+  const selected = [...document.querySelectorAll('#app input[type=checkbox]:checked')]
+    .filter(cb => cb.value)
+    .map(cb => cb.value);
+
+  if (selected.length === 0) {
+    alert("Välj minst en övning");
+    return;
+  }
+
+  const interval = Number(document.getElementById("interval").value) * 1000;
+  const total = Number(document.getElementById("total").value) * 1000;
+  const maxSteps = Math.floor(total / interval);
+
+  const sound = document.getElementById("sound").checked;
+  const vibration = document.getElementById("vibration").checked;
+  const beep = document.getElementById("beep");
+
+  let count = 3;
+  const output = document.getElementById("output");
+  output.textContent = count;
+
+  const countdown = setInterval(() => {
+    count--;
+    if (count === 0) {
+      clearInterval(countdown);
+      steps = 0;
+      run();
+    } else {
+      output.textContent = count;
+    }
+  }, 1000);
+
+  function run() {
+    timer = setInterval(() => {
+      const choice = selected[Math.floor(Math.random() * selected.length)];
+      output.textContent = choice;
+
+      if (sound) beep.play();
+      if (vibration && navigator.vibrate) navigator.vibrate(100);
+
+      steps++;
+      if (steps >= maxSteps) {
+        clearInterval(timer);
+        setTimeout(() => output.textContent = "KLAR", interval);
+      }
+    }, interval);
+  }
+}
+</script>
+</body>
+</html>
